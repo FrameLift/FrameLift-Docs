@@ -1,0 +1,8 @@
+{
+  "label": "Guides",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "Task-oriented guides for the parts of a plugin: lifecycle, settings, keybinds, UI rendering, media events, and cross-plugin communication."
+  }
+}
