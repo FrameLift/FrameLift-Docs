@@ -79,6 +79,36 @@ Published by History when the user selects an entry to play; Playlist (or any
 other handler) subscribes to actually open the file. Use this to *request*
 playback without depending on the Playlist service directly.
 
+### `CliCommandEvent`
+
+```cpp
+struct CliCommandEvent
+{
+    static constexpr const char* EventId = "framelift.CliCommandEvent";
+    int argc = 0;
+    const char* const* argv = nullptr;
+};
+```
+
+Published once by the host at startup, after every plugin has loaded and
+subscribed, carrying the process command line verbatim (`argv[0]` is the program
+name). The host itself only consumes the first positional argument as a file/URL
+to open — everything else is yours to interpret. Subscribe to add your own
+subcommands, flags, or batch/analysis tasks without the host needing to know
+about them:
+
+```cpp
+framelift::Subscribe<CliCommandEvent>(ctx, [](const CliCommandEvent& e) {
+    for (int i = 1; i < e.argc; ++i) {
+        // parse your own flags from e.argv[i]
+    }
+});
+```
+
+The `argv` array comes from `main()` and stays valid for the process lifetime,
+but copy any strings you retain past the callback to keep with the lifetime rule
+above.
+
 ## Defining your own
 
 Any POD struct with a unique `EventId` is a valid event:
