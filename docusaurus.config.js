@@ -3,8 +3,8 @@ const {themes} = require('prism-react-renderer');
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'FrameLift SDK',
-  tagline: 'Build runtime plugins for the FrameLift video player',
+  title: 'FrameLift',
+  tagline: 'An extensible video player where every feature is a runtime-loaded plugin',
   url: 'https://framelift.santoda.dev',
   baseUrl: '/', // Served at the root of the custom domain (see static/CNAME).
   onBrokenLinks: 'throw',
@@ -41,7 +41,7 @@ const config = {
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       navbar: {
-        title: 'FrameLift SDK',
+        title: 'FrameLift',
         logo: {
           alt: 'FrameLift logo',
           src: 'img/logo.png',
@@ -66,9 +66,10 @@ const config = {
           {
             title: 'Docs',
             items: [
-              {label: 'Introduction', to: '/'},
-              {label: 'Your First Plugin', to: '/getting-started/your-first-plugin'},
-              {label: 'Reference', to: '/reference/plugin-context'},
+              {label: 'Documentation', to: '/intro'},
+              {label: 'User Guide', to: '/user-guide/installation'},
+              {label: 'Building from Source', to: '/building/prerequisites'},
+              {label: 'Plugin SDK', to: '/sdk/intro'},
             ],
           },
           {
@@ -76,6 +77,7 @@ const config = {
             items: [
               {label: 'FrameLift repository', href: 'https://github.com/framelift/framelift'},
               {label: 'Docs repository', href: 'https://github.com/framelift/framelift-docs'},
+              {label: 'Examples repository', href: 'https://github.com/framelift/framelift-examples'},
             ],
           },
         ],
@@ -84,7 +86,7 @@ const config = {
       prism: {
         theme: themes.github,
         darkTheme: themes.dracula,
-        additionalLanguages: ['cpp', 'cmake', 'ini', 'bash'],
+        additionalLanguages: ['cpp', 'cmake', 'ini', 'bash', 'json'],
       },
     }),
 };

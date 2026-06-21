@@ -1,0 +1,8 @@
+{
+  "label": "Configuration Reference",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "The on-disk configuration files and the command line: packages.ini, settings.ini, and CLI usage."
+  }
+}

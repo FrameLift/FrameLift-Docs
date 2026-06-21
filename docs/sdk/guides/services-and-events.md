@@ -6,7 +6,7 @@ sidebar_position: 6
 # Cross-Plugin Communication
 
 Plugins are separate DLLs and cannot link against each other. They coordinate
-through two mechanisms on the [plugin context](/reference/plugin-context):
+through two mechanisms on the [module context](/sdk/reference/plugin-context):
 
 - **Services** — request/response. One plugin registers an interface; others
   look it up and call it.
@@ -14,14 +14,17 @@ through two mechanisms on the [plugin context](/reference/plugin-context):
   any number of subscribers receive it.
 
 Both are keyed by stable string IDs (`InterfaceId` / `EventId`), so no C++ type
-information crosses the DLL boundary.
+information crosses the DLL boundary. Cross-plugin communication is **events-first**;
+reach for a service when you genuinely need a synchronous query or a host
+capability.
 
 ## Services
 
 A service is a pure abstract interface with a `static constexpr const char*
-InterfaceId`. The host registers platform services (`IMediaPlayer`, `IAppWindow`,
-`Hotkeys`, …) before any plugin installs; feature plugins register their own
-(currently `IHistory`).
+InterfaceId`. The host registers its capability services (the
+`IMediaPlayback`/`IAudioControl`/… family, `IAppWindow`, `ISettingsStore`,
+`Hotkeys`, …) before any plugin installs; feature plugins register their own (e.g.
+`IHistory`).
 
 ### Looking up a service
 
@@ -29,9 +32,9 @@ Use the typed `GetService<T>()` helper. It returns `nullptr` if no provider is
 registered, so always check:
 
 ```cpp
-void OnInstall(IPluginContext& ctx) override
+void OnInstall(IModuleContext& ctx) override
 {
-    if (auto* player = ctx.GetService<IMediaPlayer>())
+    if (auto* player = ctx.GetService<IMediaPlayback>())
         player->TogglePause();
 
     if (auto* history = ctx.GetService<IHistory>())
@@ -40,8 +43,8 @@ void OnInstall(IPluginContext& ctx) override
 ```
 
 :::note Ordering
-Platform services exist by the time `OnInstall` runs. Another *plugin's* service
-may not be registered yet if it installs after you. If you need a peer plugin's
+Host services exist by the time `OnInstall` runs. Another *plugin's* service may
+not be registered yet if it installs after you. If you need a peer plugin's
 service, either look it up lazily (when you actually use it) or do the wiring in
 `OnBindHotkeys`, which runs after all plugins are installed.
 :::
@@ -52,11 +55,11 @@ Implement the interface and register it from `OnInstall`. You can register one
 object under several interfaces at once:
 
 ```cpp
-class MyThing : public PluginBase, public IMyService
+class MyThing : public ModuleBase, public IMyService
 {
 protected:
-    const char* PluginName() const override { return "MyThing"; }
-    void OnInstall(IPluginContext& ctx) override
+    const char* ModuleName() const override { return "MyThing"; }
+    void OnInstall(IModuleContext& ctx) override
     {
         ctx.RegisterService<IMyService>(this);
     }
@@ -77,7 +80,7 @@ public:
 ```
 
 Keep every method POD-only — no STL types across the boundary. See the
-[ABI rules](/reference/abi).
+[ABI rules](/sdk/reference/abi).
 
 :::tip
 When calling across features, depend on the **interface** (e.g. `IHistory`),
@@ -87,8 +90,9 @@ never a concrete plugin type. The interface is all the boundary guarantees.
 ## Events (publish / subscribe)
 
 An event is a POD struct with a `static constexpr const char* EventId`. The host
-ships several in [`<framelift/Events.h>`](/reference/events): `NotificationEvent`,
-`FileOpenedEvent`, `FileEndedEvent`, `OpenFileRequestEvent`.
+ships several in [`<framelift/Events.h>`](/sdk/reference/events):
+`NotificationEvent`, `FileOpenedEvent`, `FileEndedEvent`, `OpenFileRequestEvent`,
+`CliCommandEvent`, and more.
 
 ### Publishing
 
@@ -96,7 +100,7 @@ ships several in [`<framelift/Events.h>`](/reference/events): `NotificationEvent
 ctx.Publish<NotificationEvent>({"Saved!"});
 ```
 
-`Publish<T>` is a context method. The payload is copied to subscribers
+`Publish<T>` is a context method. The payload is delivered to subscribers
 synchronously.
 
 ### Subscribing
@@ -107,7 +111,7 @@ over the raw fn-ptr ABI and frees the closure automatically on unload:
 ```cpp
 #include <framelift/ContextHelpers.h>
 
-void OnInstall(IPluginContext& ctx) override
+void OnInstall(IModuleContext& ctx) override
 {
     framelift::Subscribe<FileEndedEvent>(ctx, [](const FileEndedEvent& e) {
         Log::Info("ended {} at {:.1f}s", e.path, e.position);

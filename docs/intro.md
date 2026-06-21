@@ -1,74 +1,50 @@
 ---
-title: Introduction
+title: Documentation
 sidebar_position: 1
+slug: /intro
 ---
 
-# FrameLift Plugin SDK
+# FrameLift Documentation
 
-FrameLift is a lightweight video player whose features are not baked into the
-executable. Each feature — the playlist, the history panel, the on-screen
-overlay, the settings menu, the auto-updater — is a **plugin**: a standalone DLL
-the host loads at runtime from its `Plugins/` directory. This SDK is the public
-surface external authors use to write their own.
+**FrameLift** is an extensible video player built on Dear ImGui, SDL3, FFmpeg, and
+libass for Windows and Linux. Its defining trait is that *every* feature —
+playback controls, the playlist, history, settings, network streaming, updates —
+is a runtime-loaded **package** (a DLL). The host application has no compile-time
+knowledge of any of them; you add or remove features by dropping a DLL in or out
+of the `packages/` folder.
 
-## Why a plugin SDK
+This documentation is organized by what you're trying to do.
 
-The host ↔ plugin boundary is a **COM-like binary ABI**: pure abstract
-interfaces, POD-only method signatures, and `extern "C"` entry points. A plugin
-built with any compatible Windows compiler interoperates with the host
-regardless of how the host itself was built. Concretely, that buys you:
+## Pick your path
 
-- **A dependency-free build.** A plugin needs only a C++23 compiler and CMake.
-  You do not link imgui, spdlog, stb, or a JSON library — none of those types
-  cross the boundary.
-- **Toolchain independence.** No standard-library types are shared across the
-  DLL edge, so there is no requirement to match the host's compiler or its
-  standard-library build flags.
-- **A versioned contract.** Every plugin reports the `major.minor.patch` ABI it
-  was built against (plus its name and version). The host checks it before
-  touching a vtable — same major, host minor ≥ plugin minor — and refuses to load
-  a mismatch, so an out-of-date plugin fails loudly instead of corrupting memory.
+### 🎬 [User Guide](/user-guide/installation)
+Install and use the player: open files and network streams, switch audio and
+subtitle tracks, work with the playlist and history, and configure everything from
+the in-app Settings menu.
 
-## What a plugin can do
+### 🔧 [Building from Source](/building/prerequisites)
+Configure and build FrameLift with CMake, including **lean builds** that compile
+out built-in modules (e.g. dropping the Vulkan backend) via `FRAMELIFT_MODULE_*`
+options.
 
-Through the [plugin context](/reference/plugin-context) a plugin can:
+### 🧩 [Architecture](/architecture/overview)
+How the package / module / feature model works, the host ↔ plugin binary ABI, the
+built-in host modules, and the bundled plugins.
 
-- Run one-time setup when it is installed, and tear down cleanly on shutdown.
-- Read and write **settings**, and contribute its own page to the settings menu.
-- Register **keybinds** that show up in the shared keybind UI.
-- **Render** its own ImGui UI each frame (optional).
-- React to **media events** from the player — file loaded, seek completed,
-  property changes such as the current title.
-- Talk to other plugins through typed **services** (`IHistory`, …) and a
-  **publish/subscribe** event bus.
+### ⚙️ [Configuration Reference](/config-reference/packages-ini)
+The on-disk files and the command line: `packages.ini` module toggles,
+`settings.ini` sections, and CLI usage.
 
-## How the pieces fit
+### 📦 [Plugin SDK](/sdk/intro)
+Write your own feature as a runtime-loaded plugin against the dependency-free SDK:
+getting started, task guides, and the full API reference.
 
-```
-┌─────────────────────────────────────────────┐
-│                  FrameLift.exe (host)             │
-│                                              │
-│   loads Plugins/*.dll  ◄── ABI compat gate   │
-│   passes IPluginContext& into each plugin    │
-└───────────────┬──────────────────────────────┘
-                │  pure abstract interfaces, POD signatures
-                ▼
-┌─────────────────────────────────────────────┐
-│   YourPlugin.dll : public PluginBase         │
-│                                              │
-│   OnInstall(ctx)   ── wire up services       │
-│   RenderSettings() ── settings page          │
-│   OnMediaEvent()   ── react to the player    │
-│   Render()         ── draw UI (optional)     │
-└─────────────────────────────────────────────┘
-```
+## At a glance
 
-## Where to go next
-
-- **[Installation](/getting-started/installation)** — get the SDK and build the
-  bundled example.
-- **[Your First Plugin](/getting-started/your-first-plugin)** — write, build, and
-  load a minimal plugin from scratch.
-- **[Guides](/guides/plugin-lifecycle)** — settings, keybinds, UI, media events,
-  and cross-plugin communication, one topic at a time.
-- **[Reference](/reference/plugin-context)** — the full SDK API surface.
+- **Plugin architecture** — every capability is a separate DLL loaded at runtime
+  over a stable, versioned binary ABI.
+- **Vulkan-first rendering** — defaults to Vulkan, falling back to OpenGL where no
+  suitable device exists; zero-copy GPU decode on capable hardware.
+- **Broad format support** — anything FFmpeg can demux/decode, plus images, with
+  multi-track audio and subtitles switchable at runtime.
+- **Fully rebindable hotkeys and theming**, and an optional Windows auto-updater.

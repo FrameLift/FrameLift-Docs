@@ -5,43 +5,65 @@ import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import styles from './styles.module.css';
 
-const features = [
+const sections = [
   {
-    title: 'Dependency-free',
+    title: '🎬 User Guide',
+    to: '/user-guide/installation',
     description: (
       <>
-        Build a plugin with nothing but a C++23 compiler and CMake. No imgui,
-        spdlog, stb, or JSON libraries — none of those types cross the
-        host&nbsp;&harr;&nbsp;plugin boundary.
+        Install and use the player: open files and network streams, switch audio
+        and subtitle tracks, and configure everything from the Settings menu.
       </>
     ),
   },
   {
-    title: 'Toolchain-independent',
+    title: '🔧 Building from Source',
+    to: '/building/prerequisites',
     description: (
       <>
-        A COM-like binary ABI of pure abstract interfaces and POD signatures
-        means a plugin built with any compatible Windows compiler loads into the
-        host regardless of how the host was built.
+        Configure and build with CMake — including lean builds that compile out
+        built-in modules via <code>FRAMELIFT_MODULE_*</code> options.
       </>
     ),
   },
   {
-    title: 'Versioned & safe',
+    title: '🧩 Architecture',
+    to: '/architecture/overview',
     description: (
       <>
-        Every plugin compiles in an ABI version. The host checks it before
-        touching a vtable and refuses a mismatch, so an out-of-date plugin fails
-        loudly instead of corrupting memory.
+        The package / module / feature model, the host&nbsp;&harr;&nbsp;plugin
+        binary ABI, the built-in modules, and the bundled plugins.
+      </>
+    ),
+  },
+  {
+    title: '⚙️ Configuration Reference',
+    to: '/config-reference/packages-ini',
+    description: (
+      <>
+        The on-disk files and the command line: <code>packages.ini</code> module
+        toggles, <code>settings.ini</code> sections, and CLI usage.
+      </>
+    ),
+  },
+  {
+    title: '📦 Plugin SDK',
+    to: '/sdk/intro',
+    description: (
+      <>
+        Write your own feature as a runtime-loaded plugin against the
+        dependency-free SDK — guides plus the full API reference.
       </>
     ),
   },
 ];
 
-function Feature({title, description}) {
+function Section({title, to, description}) {
   return (
     <div className={clsx('col col--4', styles.feature)}>
-      <h3>{title}</h3>
+      <h3>
+        <Link to={to}>{title}</Link>
+      </h3>
       <p>{description}</p>
     </div>
   );
@@ -51,8 +73,7 @@ export default function Home() {
   const {siteConfig} = useDocusaurusContext();
   return (
     <Layout
-      title={siteConfig.title}
-      description="Build runtime plugins for the FrameLift video player">
+      description="An extensible video player where every feature is a runtime-loaded plugin.">
       <header className={clsx('hero hero--primary', styles.heroBanner)}>
         <div className="container">
           <h1 className="hero__title">{siteConfig.title}</h1>
@@ -60,19 +81,25 @@ export default function Home() {
           <div className={styles.buttons}>
             <Link
               className="button button--secondary button--lg"
-              to="/getting-started/your-first-plugin">
-              Build your first plugin →
+              to="/intro">
+              Read the docs →
+            </Link>
+            <Link
+              className="button button--secondary button--lg"
+              to="/sdk/getting-started/your-first-plugin"
+              style={{marginLeft: '0.75rem'}}>
+              Build a plugin
             </Link>
           </div>
         </div>
       </header>
       <main>
-        {features && features.length > 0 && (
+        {sections && sections.length > 0 && (
           <section className={styles.features}>
             <div className="container">
               <div className="row">
-                {features.map((props, idx) => (
-                  <Feature key={idx} {...props} />
+                {sections.map((props, idx) => (
+                  <Section key={idx} {...props} />
                 ))}
               </div>
             </div>

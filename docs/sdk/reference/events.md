@@ -11,7 +11,7 @@ declares a stable `EventId` used as its key. This page lists the events shipped 
 
 Publish with `ctx.Publish<T>({...})`; subscribe with
 `framelift::Subscribe<T>(ctx, lambda)` from `<framelift/ContextHelpers.h>`. See
-[Cross-Plugin Communication](/guides/services-and-events).
+[Cross-Plugin Communication](/sdk/guides/services-and-events).
 
 :::caution Lifetime
 All `const char*` fields are valid **only during the subscriber callback**. Copy
@@ -72,12 +72,14 @@ struct OpenFileRequestEvent
 {
     static constexpr const char* EventId = "framelift.OpenFileRequestEvent";
     const char* path = nullptr;
+    bool rebuildPlaylist = false; // true = rescan the directory and rebuild; false = just play this file
 };
 ```
 
-Published by History when the user selects an entry to play; Playlist (or any
-other handler) subscribes to actually open the file. Use this to *request*
-playback without depending on the Playlist service directly.
+A request to open a file for playback. Published by History (entry selected), the
+host (file drop, open dialog, resume-last), or any other plugin; Playlist (or any
+other handler) subscribes to actually open it. Use this to *request* playback
+without depending on the Playlist service directly.
 
 ### `CliCommandEvent`
 
@@ -109,6 +111,13 @@ The `argv` array comes from `main()` and stays valid for the process lifetime,
 but copy any strings you retain past the callback to keep with the lifetime rule
 above.
 
+### Others
+
+`<framelift/Events.h>` also ships `OpenNetworkStreamRequestEvent` (prompt for a
+remote URL), `PanelLayoutEvent` (a panel's animated width changed), and
+`SettingsVisibilityEvent` (the settings dialog opened/closed). They follow the
+same POD + `EventId` shape.
+
 ## Defining your own
 
 Any POD struct with a unique `EventId` is a valid event:
@@ -124,4 +133,4 @@ struct MyThingHappened
 
 Keep it POD: numeric fields, fixed-size `char` arrays, and `const char*` (with
 documented call-only lifetime). No `std::string`, `std::vector`, or other STL
-types. See the [ABI rules](/reference/abi).
+types. See the [ABI rules](/sdk/reference/abi).

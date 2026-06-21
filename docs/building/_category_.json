@@ -1,0 +1,8 @@
+{
+  "label": "Building from Source",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "Configure and build FrameLift with CMake, including lean builds that compile out built-in modules."
+  }
+}
