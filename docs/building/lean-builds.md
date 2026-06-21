@@ -29,8 +29,7 @@ example:
 
 ## Example: a Vulkan-free build
 
-Drop the Vulkan backend (and its dependencies — Vulkan-Headers, volk, VMA,
-vk-bootstrap) while keeping the OpenGL backend:
+Drop the Vulkan backend (and its dependencies — Vulkan-Headers, volk, VMA) while keeping the OpenGL backend:
 
 ```sh
 cmake -B cmake-build-lean -DCMAKE_BUILD_TYPE=Debug -DFRAMELIFT_MODULE_GRAPHICS_VULKAN=OFF
