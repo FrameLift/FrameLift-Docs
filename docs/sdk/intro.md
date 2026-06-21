@@ -82,8 +82,8 @@ Through the [module context](/sdk/reference/plugin-context) a plugin can:
 
 ## Where to go next
 
-- **[Installation](/sdk/getting-started/installation)** — get the SDK and build
-  the bundled example.
+- **[Installation](/sdk/getting-started/installation)** — get the SDK and verify
+  your toolchain with an example.
 - **[Your First Plugin](/sdk/getting-started/your-first-plugin)** — write, build,
   and load a minimal plugin from scratch.
 - **[Guides](/sdk/guides/plugin-lifecycle)** — settings, keybinds, UI, media

@@ -21,8 +21,8 @@ cmake -B cmake-build-debug -DCMAKE_BUILD_TYPE=Debug
 cmake --build cmake-build-debug --config Debug
 ```
 
-This builds the host executable, every built-in module compiled into it, all
-bundled plugin DLLs, and the `hello-plugin` SDK example.
+This builds the host executable, every built-in module compiled into it, and all
+bundled plugin DLLs.
 
 ## Output layout
 

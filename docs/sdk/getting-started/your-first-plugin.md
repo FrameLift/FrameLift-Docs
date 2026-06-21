@@ -6,8 +6,9 @@ sidebar_position: 2
 # Your First Plugin
 
 This walks through the smallest plugin that does something observable: it logs a
-line when FrameLift installs it. It is the same shape as the bundled
-`hello-plugin` example.
+line when FrameLift installs it. It is the same shape as the `hello-plugin`
+example in the [FrameLift-Examples](https://github.com/FrameLift/FrameLift-Examples)
+repository.
 
 A plugin is one **package** carrying at least one **module**. The package is
 described by a `.Plugin.json`; each module by a `.Module.json`. The CMake helper

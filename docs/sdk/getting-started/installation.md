@@ -23,25 +23,26 @@ tagged FrameLift release. Download and unpack it anywhere:
 
 ```
 framelift-sdk-<ver>/
-├── CMakeLists.txt          # standalone build root (builds the example)
+├── CMakeLists.txt          # skeleton build root (declare your plugin here)
 ├── cmake/
 │   ├── FrameLiftSdk.cmake       # add_framelift_plugin() + the FrameLiftSdk target
 │   ├── FrameLiftSdkConfig.cmake # find_package(FrameLiftSdk) entry point
 │   └── FrameLiftSdkConfigVersion.cmake
 ├── include/framelift/           # public headers (umbrella: core.h, ui.h, services.h, platform.h)
 ├── src/                    # SDK helper sources, compiled into your plugin
-├── examples/hello-plugin/  # minimal worked example
 ├── README.md
 └── LICENSE
 ```
 
-## Build the bundled example
+## Verify your toolchain with an example
 
-The archive's root `CMakeLists.txt` builds the `hello-plugin` example, which is
-the fastest way to confirm your toolchain is set up correctly:
+Worked example plugins live in the separate
+[FrameLift-Examples](https://github.com/FrameLift/FrameLift-Examples) repository.
+Building one against the SDK is the fastest way to confirm your toolchain is set
+up correctly. Clone the repo, point it at your unpacked SDK, and build:
 
 ```bash
-cmake -B build
+cmake -B build -DFRAMELIFT_SDK_DIR=/path/to/framelift-sdk-<ver>
 cmake --build build
 # → build/packages/framelift.helloplugin.core.dll
 ```
