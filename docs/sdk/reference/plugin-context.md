@@ -16,9 +16,11 @@ individual headers.
 | Header | Provides |
 |--------|----------|
 | `<framelift/core.h>` | Module lifecycle (`IModule`, `ModuleBase`), the entry macros, `IModuleContext`, settings/keybind helpers, events, hotkeys, `Log`. The one most plugins include. |
-| `<framelift/ui.h>` | `IRenderable`, `SafeRenderable`, `Panel`, `UIContext`, `DrawList`, the `UI::` POD types, widgets. |
-| `<framelift/services.h>` | Cross-plugin + host services: `IHistory`, `ISettingsStore`, `ISettingsRegistry`, `IPackageCatalog`, `IFontCatalog`, `IAppPaths`. |
-| `<framelift/platform.h>` | Platform service families: media (`IMediaPlayback`, `IMediaProperties`, `IVideoOutput`, `IAudioControl`, `ISubtitleControl`), window (`IAppWindow`), `IDirWatcher`, `IFileDialog`. |
+| `<framelift/services.h>` | Cross-plugin + host services: `IHistory`, `ISettingsStore`, `ISettingsRegistry`, `IPluginCatalog`, `IAppPaths`, the log buffer, and JSON helpers. |
+| `<framelift/platform.h>` | Platform service families: media (`IMediaPlayback`, `IMediaProperties`, `IVideoOutput`, `IAudioControl`, `ISubtitleControl`), the window (`IAppWindow`, `IEventPump`), and `IFileDialog`. |
+
+UI is authored as embedded Qt Quick (QML) driven by a `QObject` view-model — see
+[Rendering UI](/sdk/guides/rendering-ui). There is no UI umbrella header.
 
 Author-side convenience wrappers (lambdas over the POD ABI) live in
 `<framelift/ContextHelpers.h>` and `<framelift/HotkeyHelpers.h>`.
@@ -44,16 +46,16 @@ public:
 
 A module opts into the host's other dispatch surfaces by implementing small
 secondary interfaces — `IHotkeyProvider`, `IEventHandler`, `IMediaEventHandler`,
-`IShutdownHandler` — and one that also draws UI additionally implements
-[`IRenderable`](/sdk/guides/rendering-ui). `ModuleBase` implements all the
-dispatch interfaces for you.
+`IShutdownHandler`. A module that also draws UI is a `QObject` view-model with an
+embedded QML root — see [Rendering UI](/sdk/guides/rendering-ui). `ModuleBase`
+implements all the dispatch interfaces for you.
 
 ## `IModuleContext`
 
 Passed into `Install()`; `ModuleBase` stores it as `ctx_`. It is **deliberately
 tiny** — a frozen bootstrap that carries only the service registry and the pub/sub
-bus. Every other host capability (settings, fonts, the package catalogue, media,
-the window) is reached by discovering a service through it. All virtual methods
+bus. Every other host capability (settings, the plugin catalogue, media, the
+window) is reached by discovering a service through it. All virtual methods
 use a C-compatible ABI — no STL types cross the boundary. Prefer the non-virtual
 template helpers below over the raw `*Raw` virtuals.
 
@@ -89,9 +91,9 @@ registration directly. Those are now **services** you discover with
 | Register a settings page / keybind row | `ISettingsRegistry` | `RegisterSettingsPage`, `RegisterKeybindEntry` |
 | Get the user config dir | `IAppPaths` | `GetPrefPath(buf, cap)` (or `framelift::GetPrefPath(ctx)`) |
 
-`ModuleBase::SetupSettingsPage()`, `framelift::RegisterKeybindEntry()`,
-`framelift::GetSettingString()`, and `framelift::GetPrefPath()` wrap these so you
-rarely touch the raw services. See [Settings](/sdk/guides/settings).
+`framelift::RegisterKeybindEntry()`, `framelift::GetSettingString()`, and
+`framelift::GetPrefPath()` wrap these so you rarely touch the raw services. See
+[Settings](/sdk/guides/settings).
 
 ## `AppEvent`
 

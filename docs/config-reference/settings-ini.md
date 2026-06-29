@@ -45,7 +45,7 @@ picked up until the settings are reloaded from disk (or the app restarts).
 
 ## See also
 
-- [packages.ini](/config-reference/packages-ini) — which modules load (separate
+- [plugins.ini](/config-reference/plugins-ini) — which plugins load (separate
   file).
 - For plugin authors: [Settings](/sdk/guides/settings) covers reading host
   settings and persisting your own.

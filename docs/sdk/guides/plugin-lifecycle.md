@@ -39,8 +39,7 @@ keybinds) always runs correctly, and exposes named hooks for your code instead.
 When the host installs a `ModuleBase` module, `Install()` runs this sequence:
 
 1. Stores the context pointer in `ctx_` (available to all later hooks).
-2. Calls **`LoadSettings(ps)`** — read your fields from your INI section
-   (the default reads the `SettingsFields()` table).
+2. Calls **`LoadSettings(ps)`** — read your fields from your INI section.
 3. Calls **`RegisterKeybinds(ctx)`** — declare keybind entries for the UI
    (the default registers the `Keybinds()` table).
 4. Calls **`OnInstall(ctx)`** — your main setup.
@@ -60,12 +59,10 @@ Later, separately:
 | Hook | Purpose |
 |------|---------|
 | `const char* ModuleName()` | **Required.** Identifies the module: INI section, settings page title, log label. |
-| `OnInstall(IModuleContext&)` | Main setup: register services, subscribe to events, add context-menu items. |
-| `SettingsFields()` | Return a table of persisted members (the declarative alternative to hand-written load/save). |
+| `OnInstall(IModuleContext&)` | Main setup: register services and a QML settings page, subscribe to events, add context-menu items. |
 | `Keybinds()` | Return a table of keybinds (declares storage, default, UI row, and handler at once). |
-| `LoadSettings(IModuleSettings&)` | Read member fields from your INI section. Default consumes `SettingsFields()`. |
-| `SaveSettings(IModuleSettings&)` | Write member fields back on Save. Default consumes `SettingsFields()`. |
-| `RenderSettings(UIContext&)` | Draw your settings page's widgets. |
+| `LoadSettings(IModuleSettings&)` | Read member fields from your INI section. |
+| `SaveSettings(IModuleSettings&)` | Write member fields back on Save. |
 | `RegisterKeybinds(IModuleContext&)` | Register keybind entries shown in the keybind UI. Default consumes `Keybinds()`. |
 | `LoadKeybinds` / `SaveKeybinds` | Read/write keybind strings from the shared keybinds section. |
 | `OnBindHotkeys(Hotkeys&)` | Bind each keybind to its handler. |
@@ -75,9 +72,8 @@ Later, separately:
 | `OnUninstall()` | Final teardown on unload. |
 
 A minimal module overrides only `ModuleName()` and `OnInstall()`. Everything else
-has an empty (or table-driven) default. Most modules describe their settings and
-keybinds declaratively with `SettingsFields()` / `Keybinds()` and never touch the
-load/save hooks at all — see [Settings](/sdk/guides/settings) and
+has an empty default. Persist your own state with `LoadSettings`/`SaveSettings`,
+and declare keybinds with `Keybinds()` — see [Settings](/sdk/guides/settings) and
 [Keybinds](/sdk/guides/keybinds).
 
 ## A typical `OnInstall`
@@ -95,13 +91,19 @@ void OnInstall(IModuleContext& ctx) override
         Log::Info("[MyPlugin] now playing {}", e.path);
     });
 
-    // Add a settings page wired to RenderSettings()/SaveSettings().
-    SetupSettingsPage(ctx);
+    // Register a QML settings page (own the view-model for the app's lifetime).
+    if (auto* pages = ctx.GetService<ISettingsPageRegistry>())
+    {
+        settingsPage_ = std::make_unique<MyPluginSettings>(*this);
+        pages->RegisterSettingsPage("myplugin", "My Plugin",
+            "qrc:/qt/qml/FrameLift/Plugins/MyPlugin/MyPluginSettings.qml",
+            settingsPage_.get(), 330);
+    }
 }
 ```
 
 See [Cross-Plugin Communication](/sdk/guides/services-and-events) for `GetService`
-and `Subscribe`, and [Settings](/sdk/guides/settings) for `SetupSettingsPage`.
+and `Subscribe`, and [Settings](/sdk/guides/settings) for registering a settings page.
 
 ## The `ctx_` member
 

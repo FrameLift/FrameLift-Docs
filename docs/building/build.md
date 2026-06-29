@@ -22,25 +22,22 @@ cmake --build cmake-build-debug --config Debug
 ```
 
 This builds the host executable, every built-in module compiled into it, and all
-bundled plugin DLLs.
+bundled plugin DLLs/SOs.
 
 ## Output layout
 
 ```
 cmake-build-debug/
 ├── framelift(.exe)        # the host executable
-└── packages/              # plugin DLLs (.dll on Windows, .so on Linux)
-    ├── framelift.playlist.core.dll
-    ├── framelift.history.core.dll
+└── plugins/               # plugin DLLs/SOs (.dll on Windows, .so on Linux)
+    ├── framelift.playlist.so
+    ├── framelift.history.so
     └── …
 ```
 
-On Windows the required shared libraries (SDL3, FFmpeg, libass) are copied next to
+On Windows the required shared libraries (Qt 6, FFmpeg, libass) are copied next to
 the executable; on Linux they are resolved from the system. The Vulkan and OpenGL
 loaders are resolved at runtime — only a GPU driver is needed to run.
-
-The auto-updater package declares Windows-only platform support and is disabled
-automatically on other platforms.
 
 ## Versioning
 
@@ -50,7 +47,7 @@ string without changing the numeric version.
 
 ## Tests
 
-Unit tests cover platform-independent logic (no SDL/FFmpeg needed) and can be built
+Unit tests cover platform-independent logic (no FFmpeg needed) and can be built
 standalone:
 
 ```sh

@@ -17,15 +17,15 @@ Every built-in module exposes a CMake option whose **default is the module's
 `.Module.json` `enabled` flag**. Pass `-DFRAMELIFT_MODULE_<NAME>=OFF` at configure
 time to drop a module and everything that depends only on it.
 
-The option name is derived from the module id: strip the `framelift.host.` prefix,
+The option name is derived from the module id: strip the `framelift.` prefix,
 uppercase the rest, and replace any non-alphanumeric character with `_`. For
 example:
 
 | Module id | CMake option |
 |-----------|--------------|
-| `framelift.host.graphics_vulkan` | `FRAMELIFT_MODULE_GRAPHICS_VULKAN` |
-| `framelift.host.read_ahead` | `FRAMELIFT_MODULE_READ_AHEAD` |
-| `framelift.host.audio` | `FRAMELIFT_MODULE_AUDIO` |
+| `framelift.graphics_vulkan` | `FRAMELIFT_MODULE_GRAPHICS_VULKAN` |
+| `framelift.read_ahead` | `FRAMELIFT_MODULE_READ_AHEAD` |
+| `framelift.audio` | `FRAMELIFT_MODULE_AUDIO` |
 
 ## Example: a Vulkan-free build
 

@@ -49,17 +49,18 @@ object implements them all; fetch only the facet you need:
 
 Declared in `<framelift/platform.h>`.
 
-- **`IAppWindow`** — the application window. `GetNativeHandle()` exposes the raw
-  `SDL_Window*` as an escape hatch.
-- **`IDirWatcher`** — filesystem change notifications for a watched directory.
+- **`IAppWindow`** — plugin-visible window title and fullscreen state
+  (`SetTitle`, `IsFullscreen`/`SetFullscreen`).
+- **`IEventPump`** — inject custom events into the Qt-owned event loop
+  (`RegisterCustomEventType`, `PushCustomEvent`, `PushQuitEvent`).
 - **`IFileDialog`** — native open/save file dialogs.
 
 ### Other registered services
 
 The host also registers `Hotkeys` (keybind dispatch — see
-[Keybinds](/sdk/guides/keybinds)), `FocusManager`, `ContextMenu`, `IFontCatalog`
-(system font enumeration), `IPackageCatalog` (installed packages/modules), and
-`IAppPaths` (config directory), each keyed by its own `InterfaceId`.
+[Keybinds](/sdk/guides/keybinds)), `FocusManager`, `ContextMenu`, `IPluginCatalog`
+(installed plugins), and `IAppPaths` (config directory), each keyed by its own
+`InterfaceId`.
 
 ## Feature services
 

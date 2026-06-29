@@ -31,17 +31,17 @@ const sections = [
     to: '/architecture/overview',
     description: (
       <>
-        The package / module / feature model, the host&nbsp;&harr;&nbsp;plugin
+        The feature / module / plugin model, the host&nbsp;&harr;&nbsp;plugin
         binary ABI, the built-in modules, and the bundled plugins.
       </>
     ),
   },
   {
     title: '⚙️ Configuration Reference',
-    to: '/config-reference/packages-ini',
+    to: '/config-reference/plugins-ini',
     description: (
       <>
-        The on-disk files and the command line: <code>packages.ini</code> module
+        The on-disk files and the command line: <code>plugins.ini</code> plugin
         toggles, <code>settings.ini</code> sections, and CLI usage.
       </>
     ),

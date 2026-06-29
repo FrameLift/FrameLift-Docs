@@ -22,20 +22,21 @@ vcpkg (Windows).
 
 ### Linux
 
-Install development packages for SDL3, FFmpeg, libass, Vulkan, and OpenGL. On
-Ubuntu 25.04+:
+Install development packages for Qt 6 (Qt Quick), FFmpeg, libass, Vulkan, and
+OpenGL. On Ubuntu 25.04+:
 
 ```sh
-sudo apt install libsdl3-dev libavformat-dev libavcodec-dev libavutil-dev \
-  libswscale-dev libswresample-dev libavfilter-dev libass-dev \
+sudo apt install qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
+  libavformat-dev libavcodec-dev libavutil-dev libswscale-dev \
+  libswresample-dev libavfilter-dev libass-dev \
   libvulkan-dev libgl1-mesa-dev glslang-tools pkg-config
 ```
 
 ### Windows
 
-Use [vcpkg](https://vcpkg.io) with `VCPKG_ROOT` set — SDL3, FFmpeg, and libass are
-resolved from the manifest in `vcpkg.json`. Configure with the vcpkg preset from
-`CMakePresets.json`.
+Use [vcpkg](https://vcpkg.io) with `VCPKG_ROOT` set — Qt 6 (`qtbase`,
+`qtdeclarative`, `qtmultimedia`), FFmpeg, and libass are resolved from the manifest
+in `vcpkg.json`. Configure with the vcpkg preset from `CMakePresets.json`.
 
 ## Dependency overview
 
@@ -44,21 +45,18 @@ else is fetched by CMake via `FetchContent`.
 
 | Library | Version | Source |
 |---------|---------|--------|
-| SDL3 | vcpkg / system | vcpkg/system |
+| Qt 6 (`qtbase`, `qtdeclarative`, `qtmultimedia`) | vcpkg / system | vcpkg/system |
 | FFmpeg | vcpkg / system | vcpkg/system |
 | libass | vcpkg / system | vcpkg/system |
-| Dear ImGui | 1.92.8-docking | FetchContent |
-| spdlog | 1.17.0 | FetchContent |
-| nlohmann/json | 3.11.3 | FetchContent |
-| stb | master | FetchContent |
 | Vulkan-Headers | 1.4.354 | FetchContent |
-| volk | 1.4.350 | FetchContent |
 | VulkanMemoryAllocator | 3.4.0 | FetchContent |
-| glslang | 15.0.0 (build-time, fallback) | PATH / FetchContent |
+| glslang | build-time, fallback | PATH / FetchContent |
 
-The Vulkan stack is fetched only when the Vulkan graphics module is enabled, and
-the Vulkan/OpenGL loaders are resolved at runtime (no link-time `libvulkan`
-dependency).
+Qt provides the window, QML scene graph, raw-PCM audio, and the JSON backend
+(`QJson`) behind the host `IJson` service; no UI, logging, image, or JSON
+third-party library is used. The Vulkan stack is fetched only when the Vulkan
+graphics module is enabled, and the Vulkan/OpenGL loaders are resolved at runtime
+(no link-time `libvulkan` dependency).
 
 ## Next
 

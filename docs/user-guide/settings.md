@@ -23,7 +23,7 @@ values in its own INI section.
 | **Appearance** | Theme preset (dark / light / classic), accent color, and UI font. |
 | **Hotkeys** | Every action is rebindable — see [Keybinds](/user-guide/keybinds). |
 | **File types** | The video and image extension lists are fully customizable. |
-| **Plugins** | Enable or disable each loaded module (see [packages.ini](/config-reference/packages-ini)). |
+| **Plugins** | Enable or disable each loaded plugin (see [plugins.ini](/config-reference/plugins-ini)). |
 
 The Settings menu always shows the complete, current list of options for the
 plugins you have installed.

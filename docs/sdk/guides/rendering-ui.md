@@ -5,44 +5,62 @@ sidebar_position: 4
 
 # Rendering UI
 
-A module that draws its own UI implements
-[`IRenderable`](/sdk/reference/plugin-context) in addition to being a module, and
-exports with rendering enabled. The host calls `Render()` once per frame with an
-active ImGui frame, through the abstract `UIContext` — **no imgui.h symbols cross
-the boundary**.
+FrameLift's UI is **Qt Quick (QML) over a retained scene graph**. A plugin that
+draws UI ships its own QML, embedded in the plugin, and a `QObject` **view-model**
+that exposes state to it. The host's `QmlCompositor` instantiates the QML root and
+layers it over the video by `renderOrder`. Qt repaints only what actually changed —
+there is no per-frame `Render()` call.
 
-## Making a module render
+The split is strict and worth internalizing:
 
-Derive **`SafeRenderable`** alongside `ModuleBase` and override `OnRender`.
-`SafeRenderable` is `IRenderable` with the boundary sealed: a throw from
-`OnRender` is caught and logged instead of terminating the host. Leave `.render`
-at its default (`true`) and set `.renderOrder` in the entry descriptor:
+- **C++ (the view-model)** exposes state with `Q_PROPERTY` + `NOTIFY` signals,
+  actions with `Q_INVOKABLE`, and lists via models or `QVariant` data.
+- **QML** owns all presentation, layout, and finite animation.
+
+## Making a plugin render
+
+Three pieces wire a plugin's UI together.
+
+### 1. A QObject view-model
+
+The plugin's module is a `QObject` that also derives `ModuleBase`. Expose what QML
+needs to read as `Q_PROPERTY` with a `NOTIFY` signal, and what QML can trigger as
+`Q_INVOKABLE`:
 
 ```cpp
 #include <framelift/core.h>
-#include <framelift/ui.h>
+#include <framelift/platform.h>
 
-class MyPanel : public ModuleBase, public SafeRenderable
+#include <QtCore/QObject>
+
+class MyPanel final : public QObject, public ModuleBase
 {
-    bool open_ = true;
+    Q_OBJECT
+    Q_PROPERTY(bool open READ IsOpen NOTIFY openChanged)
+    Q_PROPERTY(QString title READ Title NOTIFY titleChanged)
+
+public:
+    MyPanel() = default;
+
+    [[nodiscard]] bool IsOpen() const noexcept { return open_; }
+    [[nodiscard]] QString Title() const { return QString::fromStdString(title_); }
+
+    Q_INVOKABLE void Close()
+    {
+        open_ = false;
+        Q_EMIT openChanged();
+    }
+
+Q_SIGNALS:
+    void openChanged();
+    void titleChanged();
 
 protected:
     const char* ModuleName() const override { return "MyPanel"; }
 
-    void OnRender(UIContext& ui) override
-    {
-        if (!open_) return;
-
-        ui.SetNextWindowPos({20.f, 20.f}, UI::Cond::FirstUseEver);
-        ui.SetNextWindowSize({280.f, 160.f}, UI::Cond::FirstUseEver);
-        if (ui.Begin("My Panel", &open_, UI::WindowFlags::None))
-        {
-            ui.Text("Hello from a plugin panel!");
-            if (ui.Button("Close"))
-                open_ = false;
-        }
-        ui.End();
-    }
+private:
+    bool open_ = true;
+    std::string title_;
 };
 
 FRAMELIFT_MODULE_ENTRY(MyPanel, {
@@ -50,71 +68,78 @@ FRAMELIFT_MODULE_ENTRY(MyPanel, {
 })
 ```
 
-The **`.renderOrder`** field controls draw order relative to other modules —
-lower numbers render first (further back). The on-screen overlay, playlist, and
-history panels each pick an order; choose yours to sit where you want in the
-stack.
+`FRAMELIFT_MODULE_ENTRY` defaults `.qml = true`, so the host treats the module
+itself as the view-model handed to its QML root. A module with **no** UI opts out
+explicitly with `.qml = false` (and then need not be a `QObject`).
 
-:::note
-You can derive raw `IRenderable` and implement `Render(UIContext&)` directly, but
-then a throw crosses the `noexcept` boundary and terminates the host.
-`SafeRenderable` (or the higher-level `Panel` base) is preferred. The
-`FRAMELIFT_MODULE_ENTRY` macro will not compile a `.render = true` type that does
-not implement `IRenderable`.
-:::
+### 2. The QML root
 
-## Window size
+Author a QML file whose root receives the view-model as a required property:
 
-`Render` takes only the `UIContext`. Fetch the main window's client-area size on
-demand instead of receiving it as parameters:
+```qml
+pragma ComponentBehavior: Bound
 
-```cpp
-const UI::Vec2 win = ui.GetMainWindowSize();   // {width, height} in pixels
+import QtQuick
+import QtQuick.Controls
+import FrameLift.Controls
+
+Item {
+    id: root
+    required property var viewModel
+
+    Rectangle {
+        anchors.fill: parent
+        visible: root.viewModel !== null && root.viewModel.open
+        color: Theme.canvas
+
+        Text {
+            anchors.centerIn: parent
+            text: root.viewModel.title
+            color: Theme.text
+        }
+    }
+}
 ```
 
-## The `UIContext` API
+The host injects the C++ view-model as `viewModel`; bind your properties off it and
+call its `Q_INVOKABLE` methods directly (`root.viewModel.Close()`). The
+`FrameLift.Controls` module exposes the shared `Theme` and common controls.
 
-`UIContext` is an abstract facade over Dear ImGui. The method names mirror ImGui,
-so existing ImGui knowledge transfers directly. Highlights:
+### 3. Register both with the build
 
-| Area | Methods |
-|------|---------|
-| Windows | `Begin` / `End`, `BeginChild` / `EndChild`, `SetNextWindowPos/Size/BgAlpha`, `GetMainWindowSize` |
-| Text | `Text`, `TextColored`, `TextDisabled`, `TextWrapped`, `TextDisabledWrapped` |
-| Widgets | `Button`, `Checkbox`, `Selectable`, `SliderInt`, `SliderFloat`, `InputText`, `InputTextMultiline`, `BeginCombo`/`EndCombo`, `ColorEdit3` |
-| Layout | `SameLine`, `Separator`, `Dummy`, `SetCursorPosX/Y`, `SetNextItemWidth`, `PushItemWidth`/`PopItemWidth` |
-| Style | `PushStyleVar` / `PopStyleVar`, `PushStyleColor` / `PopStyleColor` |
-| Menus & popups | `BeginMenu`/`EndMenu`, `MenuItem`, `OpenPopup`, `BeginPopupModal`, `CloseCurrentPopup`, `EndPopup` |
-| Custom drawing | `GetWindowDrawList` / `GetBackgroundDrawList` / `GetForegroundDrawList` → `DrawList` |
-| Textures | `LoadTexture`, `LoadTextureFromMemory` → handle for `DrawList::AddImage` |
-| Input state | `GetMousePos`, `IsMouseClicked`, `IsMouseDown`, `IsItemHovered`, `IsItemDeactivatedAfterEdit` |
+Declare the QML entry and its URI in `add_framelift_plugin`:
 
-POD vector/color types (`UI::Vec2`, `UI::Color32`, `UI::Color4f`) and enums
-(`UI::Cond`, `UI::WindowFlags`, `UI::StyleVar`, …) live in `<framelift/ui/UI.h>`,
-pulled in by the `<framelift/ui.h>` umbrella.
-
-## `InputText` with `std::string`
-
-The virtual `InputText` takes a caller-owned `char*` buffer. `UIContext` also
-provides a non-virtual `std::string&` overload that compiles into your plugin and
-bridges to it — convenient for settings forms:
-
-```cpp
-std::string title_;
-// ...
-ui.InputText("Title", title_);   // grows/reads the std::string for you
+```cmake
+add_framelift_plugin(MyPanel
+        PLUGIN_JSON "${CMAKE_CURRENT_SOURCE_DIR}/MyPanel.Plugin.json"
+        QML_URI FrameLift.Plugins.MyPanel
+        QML_ENTRY "${CMAKE_CURRENT_SOURCE_DIR}/MyPanel.qml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/MyPanel.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/MyPanel.h"
+        ${FRAMELIFT_SDK_SOURCES})
 ```
 
-## Custom drawing
+To ship images or other assets the QML references, add them as Qt resources under
+the plugin's QML prefix with `qt_add_resources`, then reference them by name from
+QML (`source: "Icon.png"`).
 
-For shapes, lines, images, and text outside the widget system, get a `DrawList`
-and issue commands. The reference is valid only for the current render call:
+## Render order
 
-```cpp
-DrawList& dl = ui.GetWindowDrawList();
-dl.AddRectFilled({0, 0}, {100, 40}, UI::MakeColor32(0, 0, 0, 160), 6.f);
-dl.AddText({8, 10}, UI::MakeColor32(255, 255, 255, 255), "overlay");
-```
+The **`.renderOrder`** field in `FRAMELIFT_MODULE_ENTRY` controls stacking relative
+to other plugins — it maps to Qt's `z`. Lower numbers render first (further back);
+higher numbers sit on top. The overlay, playlist, and history panels each pick an
+order; choose yours to sit where you want in the stack.
 
-Load a texture once (the host owns the GPU resource) and draw it with
-`AddImage` using the returned handle.
+## The redraw contract
+
+Because Qt repaints on demand, every plugin follows one rule: **timers and
+background work must stop or slow down while the plugin's surface is hidden.** Bind
+animations and polling to visibility so a hidden panel costs nothing. (Benchmark is
+the deliberate exception while open, because it measures live frame timing.)
+
+## A complete example
+
+The bundled **Overlay** plugin is the canonical reference for this pattern —
+`Overlay.h` (the `Q_PROPERTY` view-model), `Overlay.qml` (the QML root with
+`required property var viewModel`), and its `CMakeLists.txt` (`QML_URI` /
+`QML_ENTRY` plus a `qt_add_resources` icon). Read it alongside this guide.

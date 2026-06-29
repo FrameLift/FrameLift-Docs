@@ -65,8 +65,9 @@ The ABI is a single integer, `FRAMELIFT_ABI_VERSION` in `<framelift/ModuleABI.h>
 **not** a `major.minor.patch` tuple. The host and every plugin are built from one
 source tree in lockstep, so the version's only job is to catch a stale binary. The
 entry macro bakes the value your plugin was compiled against — alongside its
-identity — into a `framelift_module_info()` export, which the host reads **first**,
-before touching any vtable. The host accepts the plugin only when:
+identity — into the embedded `Q_PLUGIN_METADATA` JSON, which the host reads
+**first** (via `QPluginLoader::metaData()`), before touching any vtable. The host
+accepts the plugin only when:
 
 ```
 plugin.abiVersion == host.abiVersion
@@ -77,9 +78,9 @@ negotiate.
 
 Bump `FRAMELIFT_ABI_VERSION` **only** on a break to the core load-bearing handshake:
 
-- a `framelift_*` export signature,
-- the `FrameLiftPackageInfo` / `FrameLiftModuleInfo` POD layout,
-- a host-*called* interface (`IModule`, `IRenderable`),
+- the `IPlugin` interface or its IID,
+- the embedded plugin metadata shape,
+- a host-*called* interface (`IModule`),
 - the bootstrap surface of `IModuleContext` (the service registry + pub/sub).
 
 Everything else is a **capability surface**: host functionality is exposed as
@@ -93,16 +94,16 @@ There is no "minor" to negotiate. New host capabilities ship as **new interfaces
 never as appends to existing ones, so old and new plugins coexist by construction:
 
 - `IModuleContext` is a tiny frozen bootstrap (service registry + pub/sub).
-- Settings, the package catalogue, fonts, and paths are services (`ISettingsStore`,
-  `ISettingsRegistry`, `IPackageCatalog`, `IFontCatalog`, `IAppPaths`).
+- Settings, the plugin catalogue, and paths are services (`ISettingsStore`,
+  `ISettingsRegistry`, `IPluginCatalog`, `IAppPaths`).
 - Media playback and the window are interface *families*
   (`IMediaPlayback`/`IAudioControl`/… and `IAppWindow`), each fetched
   independently. A new playback knob is a new small interface, not an append.
 
 ## How the gate plays out
 
-- **At load time:** the host reads `framelift_module_info()` and requires an exact
-  version match. An incompatible plugin is skipped and logged — never invoked.
+- **At load time:** the host reads the embedded `Q_PLUGIN_METADATA` and requires an
+  exact version match. An incompatible plugin is skipped and logged — never invoked.
 - **At configure time:** `find_package(FrameLiftSdk)` is gated on the ABI version
   (`ExactVersion`). Building against the wrong SDK fails in CMake before you
   produce a DLL.
@@ -112,8 +113,9 @@ corrupting memory at runtime.
 
 ## Practical implications
 
-- You do **not** link imgui, spdlog, stb, or a JSON library — none of those types
-  appear at the boundary. A plugin needs only a C++23 compiler and CMake.
+- You do **not** link any third-party UI, logging, image, or JSON library — none
+  of those types appear at the boundary. A plugin needs only a C++23 compiler,
+  CMake, and Qt.
 - You are **not** required to match the host's compiler or its standard-library
   build flags, because no standard-library types are shared across the edge.
 - Fetch every host capability with `ctx.GetService<T>()` and null-check it. When

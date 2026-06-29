@@ -3,6 +3,6 @@
   "position": 4,
   "link": {
     "type": "generated-index",
-    "description": "How FrameLift is put together: the package/module/feature model, the host↔plugin ABI, the built-in modules, and the bundled plugins."
+    "description": "How FrameLift is put together: the feature/module/plugin model, the host↔plugin ABI, the built-in modules, and the bundled plugins."
   }
 }

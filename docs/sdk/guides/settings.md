@@ -15,44 +15,11 @@ confuse them:
    key (e.g. `"playback.hwdec"`). You read these through the `ISettingsStore`
    service, and only the settings menu commits them.
 
-## Per-plugin settings, declaratively
+## Per-plugin settings
 
-The simplest way to persist members is to return a `SettingsFields()` table.
-`ModuleBase`'s default `LoadSettings`/`SaveSettings` consume it — load on install,
-save when the user presses **Save** — so you write no boilerplate:
-
-```cpp
-class MyPlugin : public ModuleBase
-{
-    bool  showPanel_   = true;
-    int   maxItems_    = 50;
-    float panelWidth_  = 320.f;
-    std::string title_ = "My Panel";
-
-protected:
-    const char* ModuleName() const override { return "MyPlugin"; }
-
-    std::vector<framelift::SettingsField> SettingsFields() override
-    {
-        return {
-            {"showPanel",  &showPanel_,  true},
-            {"maxItems",   &maxItems_,   50},
-            {"panelWidth", &panelWidth_, 320.f},
-            {"title",      &title_,      "My Panel"},
-        };
-    }
-};
-```
-
-Each entry is `{key, &member, default}`; the pointer must point at a member that
-outlives the plugin. Supported types are `bool`, `int`, `float`, and
-`std::string`.
-
-## Per-plugin settings, by hand
-
-If you need custom load/save logic, override `LoadSettings`/`SaveSettings`
-instead. They are handed an `IModuleSettings` bound to your section, with typed
-get/set methods that take a default:
+To persist your own members, override `LoadSettings`/`SaveSettings`. They are
+handed an `IModuleSettings` bound to your section, with typed get/set methods that
+take a default:
 
 ```cpp
 void LoadSettings(IModuleSettings& ps) override
@@ -72,9 +39,7 @@ void SaveSettings(IModuleSettings& ps) override
 }
 ```
 
-Overriding one hook replaces the table-driven default for that leg only; call the
-`ModuleBase::` version first to keep it and add extras. Setters write to memory
-only — the host persists everything to disk on Save.
+Setters write to memory only — the host persists everything to disk on Save.
 
 :::note
 `IModuleSettings::GetString` returns a `const char*` into the host's storage that
@@ -84,30 +49,31 @@ is valid only until the next `SetString` on that key. Copy it into a
 
 ## A settings page
 
-To appear in the settings menu, call `SetupSettingsPage(ctx)` from `OnInstall`
-and override `RenderSettings`:
+A settings page is its own Qt Quick (QML) page plus a `QObject` view-model,
+registered with the `ISettingsPageRegistry` service from `OnInstall`. The registry
+stores the view-model **non-owning** and never unregisters, so the model must
+outlive the app session — own it as a member created in `OnInstall`:
 
 ```cpp
 void OnInstall(IModuleContext& ctx) override
 {
-    SetupSettingsPage(ctx);   // wires the page to RenderSettings()/SaveSettings()
-}
-
-void RenderSettings(UIContext& ui) override
-{
-    ui.Checkbox("Show panel", &showPanel_);
-    ui.SliderInt("Max items", &maxItems_, 1, 200);
-    ui.SliderFloat("Panel width", &panelWidth_, 100.f, 800.f);
-    ui.InputText("Title", title_);   // std::string overload
+    if (auto* pages = ctx.GetService<ISettingsPageRegistry>())
+    {
+        settingsPage_ = std::make_unique<MyPluginSettings>(*this);
+        pages->RegisterSettingsPage(
+            "myplugin", "My Plugin",
+            "qrc:/qt/qml/FrameLift/Plugins/MyPlugin/MyPluginSettings.qml",
+            settingsPage_.get(), 330);
+    }
 }
 ```
 
-`RenderSettings` draws into the host's settings window each frame the page is
-visible; see [Rendering UI](/sdk/guides/rendering-ui) for the `UIContext` API. When
-the user presses Save, the host calls your `SaveSettings` (and `SaveKeybinds`),
-then persists. `SetupSettingsPage(ctx, /*visible=*/false)` registers a page whose
-Save logic still runs but which is not shown — useful for plugins that have
-settings but no UI of their own.
+`RegisterSettingsPage(id, title, qmlUrl, viewModel, order)` adds your page to the
+settings menu; `order` controls where it sorts. The QML page binds to the
+view-model's `Q_PROPERTY`/`Q_INVOKABLE` surface exactly like a [rendered
+panel](/sdk/guides/rendering-ui). When the user presses Save, the host calls your
+`SaveSettings` (and `SaveKeybinds`), then persists. Pass `nullptr` as the
+view-model for a page whose UI is pure QML.
 
 ## Reading host settings
 
@@ -149,6 +115,6 @@ The closure is freed automatically when your plugin unloads.
 :::caution
 `ISettingsStore::CommitSetting*` and `SaveSettings()` mutate **host** settings and
 are intended for the settings-menu plugin. Ordinary plugins persist their own
-state through their per-plugin section (`SettingsFields()` / `IModuleSettings`)
-instead.
+state through their per-plugin section (`LoadSettings`/`SaveSettings` over
+`IModuleSettings`) instead.
 :::

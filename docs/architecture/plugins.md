@@ -5,12 +5,12 @@ sidebar_position: 4
 
 # Bundled Plugins
 
-Every user-facing feature ships as a plugin — one package DLL per feature in
-`packages/`, loaded at runtime. The host has no compile-time knowledge of any of
+Every user-facing feature ships as a plugin — one Qt plugin DLL/SO per feature in
+`plugins/`, loaded at runtime. The host has no compile-time knowledge of any of
 them; they coordinate only through the module context (events and services). This
 is the same mechanism your own [SDK](/sdk/intro) plugins use.
 
-| Plugin | Package id | What it does |
+| Plugin | Plugin id | What it does |
 |--------|-----------|--------------|
 | **Overlay** | `framelift.overlay` | Playback-controls HUD, idle screen, and on-screen notifications. |
 | **Playlist** | `framelift.playlist` | Directory scanning, the playlist panel, and file navigation. |
@@ -20,13 +20,12 @@ is the same mechanism your own [SDK](/sdk/intro) plugins use.
 | **Benchmark** | `framelift.benchmark` | Performance benchmark overlay and system stats. |
 | **RemoteStream** | `framelift.remote_stream` | Remote URL entry and HTTP/HTTPS/RTSP streaming. |
 | **ContextMenu** | `framelift.context_menu` | A shared right-click menu surface other plugins extend via a service. |
-| **Updater** | `framelift.updater` | GitHub-release update checks, applied on exit. **Windows-only.** |
 
 ## Toggling them
 
 Because they are ordinary plugins, any of these can be disabled at runtime from
-**Settings → Plugins** (which writes `packages.ini`), or by deleting the package
-DLL from `packages/`. The SettingsMenu, host UI, and playback paths are the ones
+**Settings → Plugins** (which writes `plugins.ini`), or by deleting the plugin
+DLL/SO from `plugins/`. The SettingsMenu, host UI, and playback paths are the ones
 most features depend on, so disabling them affects the most.
 
 ## How they cooperate

@@ -5,32 +5,41 @@ sidebar_position: 2
 
 # The Host ↔ Plugin Boundary
 
-The boundary between `framelift` and the package DLLs it loads is the single most
-important constraint in the system. It is a **COM-like binary ABI**: pure abstract
-interfaces, POD-only method signatures, and `extern "C"` entry points. A package
-built with any compatible compiler loads into the host regardless of how the host
-was built — no shared C++ runtime is required.
+The boundary between `framelift` and the plugin DLLs/SOs it loads is the single
+most important constraint in the system. It is a **COM-like binary ABI**: pure
+abstract interfaces and POD-only method signatures, fronted by a Qt plugin factory.
+A plugin built with any compatible compiler loads into the host regardless of how
+the host was built — no shared C++ runtime is required.
 
 This page describes the boundary at an architectural level; the SDK
 [ABI Compatibility](/sdk/reference/abi) reference covers the rules a plugin author
 must follow.
 
-## The C entry points
+## The plugin entry point
 
-Each package DLL exports a fixed set of `extern "C"` functions. The create/render
-exports are **keyed by module id**, so one DLL can carry several modules:
+A plugin is one Qt plugin DLL/SO. Its root object implements the `IPlugin`
+interface and carries `Q_PLUGIN_METADATA` whose `FILE` is the CMake-generated
+metadata JSON (identity + ABI). The host loads it with `QPluginLoader`:
 
-```c
-const FrameLiftPackageInfo* framelift_module_info();
-void         framelift_set_log_sink(/* sink */);
-IModule*     framelift_create(const char* moduleId);
-void         framelift_destroy(IModule*);
-IRenderable* framelift_get_renderable(const char* moduleId, IModule*);
-int          framelift_render_order(const char* moduleId);
+```cpp
+class IPlugin
+{
+public:
+    virtual void SetLogSink(Log::SinkFn fn) noexcept = 0;   // route plugin Log::* to the host
+    virtual IModule* CreateModule() noexcept = 0;           // the plugin's one module
+    virtual void DestroyModule(IModule* module) noexcept = 0;
+    virtual QObject* GetViewModel(IModule* module) noexcept = 0; // module as QML view-model, or nullptr
+    virtual const char* QmlEntryUrl() noexcept = 0;         // qrc URL of the root QML, or nullptr
+    virtual int RenderOrder() noexcept = 0;                 // z-order for a QML module
+};
 ```
 
-The host reads `framelift_module_info()` first — identity, ABI, and the module
-list — and never touches a vtable until that check passes.
+The host reads the embedded `Q_PLUGIN_METADATA` JSON **first** — identity and ABI —
+via `QPluginLoader::metaData()`, without instantiating anything or touching a
+vtable. Only for an ABI-compatible, dependency-satisfied plugin does it call
+`instance()`, `qobject_cast<IPlugin*>` the root, and create the module. Each plugin
+owns exactly one `IModule`; `FRAMELIFT_MODULE_ENTRY` generates the `IPlugin`
+factory for you.
 
 ## No STL across the edge
 
@@ -44,9 +53,9 @@ but that wrapping compiles *into the plugin* and never crosses the edge.
 
 The bootstrap object handed to each module, `IModuleContext`, is deliberately
 tiny: it carries only a **service registry** and a **publish/subscribe bus**.
-Every host capability — settings, the package catalogue, fonts, media playback,
-the window — is a small interface a module discovers with `ctx.GetService<T>()`
-and null-checks.
+Every host capability — settings, the plugin catalogue, media playback, the
+window — is a small interface a module discovers with `ctx.GetService<T>()` and
+null-checks.
 
 This is the key design choice: **adding a capability is a new interface, never an
 append to an existing one.** New host functionality therefore never changes the
@@ -56,12 +65,12 @@ by construction.
 ## A single-integer ABI
 
 Because the host and all plugins are built in lockstep from one source tree, the
-ABI is a single integer, `FRAMELIFT_ABI_VERSION`. The loader accepts a package
-**iff** `package.abiVersion == host.abiVersion` — an exact match. A mismatch means
+ABI is a single integer, `FRAMELIFT_ABI_VERSION`. The loader accepts a plugin
+**iff** `plugin.abiVersion == host.abiVersion` — an exact match. A mismatch means
 a stale binary to rebuild, not a version to negotiate. It is bumped only on a true
-break to the load-bearing handshake (a `framelift_*` export, the info-struct
-layout, a host-called interface like `IModule`/`IRenderable`, or the bootstrap
-surface of `IModuleContext`).
+break to the load-bearing handshake (the `IPlugin` interface or its IID, the
+embedded plugin metadata shape, a host-called interface like `IModule`, or the
+bootstrap surface of `IModuleContext`).
 
 ## Cross-plugin communication
 
