@@ -44,7 +44,7 @@ const config = {
         title: 'FrameLift',
         logo: {
           alt: 'FrameLift logo',
-          src: 'img/logo.png',
+          src: 'img/icon.svg',
         },
         items: [
           {
