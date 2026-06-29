@@ -121,7 +121,7 @@ add_framelift_plugin(MyPanel
 
 To ship images or other assets the QML references, add them as Qt resources under
 the plugin's QML prefix with `qt_add_resources`, then reference them by name from
-QML (`source: "Icon.png"`).
+QML (`source: "icon.svg"`).
 
 ## Render order
 
